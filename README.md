@@ -16,7 +16,7 @@ DSH Web GUI 的「任务完成通知」插件：当 agent 执行完任务 / 回�
 - **系统级通知**（浏览器 Notification API，类 Codex CLI 体验）：Windows 通知中心弹出气泡，声音为 **Windows 系统通知音**（由 Windows 设置控制）；点击气泡会聚焦页面并打开对应会话。三种模式可选：`不发送` / `后台时发送` / `始终发送`（默认）。
 - **自动授权**：首次点击页面时自动请求通知权限（浏览器会询问，选「允许」即可）；也可在设置页手动授权。
 - **通知内容**：会话标题 + 该会话最后一条 assistant 回复的前 90 字摘要（仅当会话窗口已打开时）。每条通知都是全新气泡（不带 `tag`——Windows 上 Chrome 对同 tag 通知只静默更新不弹新气泡，这是本插件历史上「通知消失」的根因，已移除）。
-- **设置入口 = DSH 官方设置界面的一级页面**：设置 → **任务提示**（注册进官方 `settings.section` slot，与「设置 → 宠物」同级）：启用通知、是否包含子代理通知、系统通知模式、权限状态与授权、**发送测试通知**（一键诊断，显示具体结果）。设置保存在 `localStorage`（`dsh.agentNotify.settings.v3`）。页面顶部显示插件版本与当前生效配置，便于排查旧缓存。
+- **设置入口 = DSH 官方设置界面的一级页面**：设置 → **任务提示**（注册进官方 `settings.section` slot：启用通知、是否包含子代理通知、系统通知模式、权限状态与授权、**发送测试通知**（一键诊断，显示具体结果）。设置保存在 `localStorage`（`dsh.agentNotify.settings.v3`）。页面顶部显示插件版本与当前生效配置，便于排查旧缓存。
 - **诊断**：设置页的「发送测试通知」无视发送模式直接弹一条系统通知，并显示结果——「已发送 ✓」却没弹，说明问题在浏览器/Windows 通知设置（地址栏站点权限、Windows 设置 → 系统 → 通知 → 浏览器通知开关与通知声音、专注助手），与插件逻辑无关。
 - **防误报**：
   - 页面加载 / 重连后，第一个列表快照只作为基线，不重放历史完成事件；
@@ -37,8 +37,6 @@ dsh plugin --profile web add dsh-agent-notify
 ```sh
 dsh plugin --profile web add github:chidaic/dsh-agent-notify
 ```
-
-或在 **DSH 设置 → 插件市场**（[dshmarket](https://github.com/dsh-market/dsh-market)）中搜索 `dsh-agent-notify` 一键安装。
 
 浏览器端 bundle 变更后**刷新页面即可**（`/plugins/dsh-agent-notify/client.js` 每次读取最新文件；若遇到旧缓存，用 Ctrl+Shift+R 硬刷新）。
 
