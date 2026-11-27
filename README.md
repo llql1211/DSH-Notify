@@ -1,5 +1,7 @@
 # dsh-agent-notify
 
+> 本仓库是 [chidaic/dsh-agent-notify](https://github.com/chidaic/dsh-agent-notify) 的 fork（基线 commit `a41c11b`）；改动见 [docs/FORK.md](docs/FORK.md) 与 [docs/FORK_CHANGELOG.md](docs/FORK_CHANGELOG.md)。
+
 [![npm version](https://img.shields.io/npm/v/dsh-agent-notify)](https://www.npmjs.com/package/dsh-agent-notify)
 [![License](https://img.shields.io/npm/l/dsh-agent-notify)](LICENSE)
 [![CI](https://github.com/chidaic/dsh-agent-notify/actions/workflows/ci.yml/badge.svg)](https://github.com/chidaic/dsh-agent-notify/actions)
