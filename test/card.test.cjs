@@ -66,11 +66,19 @@ function makeListStore() {
 
 function makeCtx() {
   const list = makeListStore()
-  const sessions = { list, binding: () => undefined, open: () => {} }
+  const sessions = { list, binding: () => undefined }
   const registered = []
   const ctx = {
     sessions,
+    uiSession: {
+      sessionStatus: {
+        getSnapshot: () => new Map(),
+        subscribe: () => () => {},
+      },
+    },
+    uiWorkspace: { openSession: () => {} },
     slots: {
+      inject: (name, callback) => callback(),
       register: (options, component) => {
         registered.push({ options, component })
         return () => {}
@@ -121,7 +129,6 @@ function loadBundle(opts = {}) {
   vm.runInContext(bundleSrc, dom.getInternalVMContext())
   if (captured === null) throw new Error('bundle did not register via __ModuleLoader__.load')
   const exportsObj = captured.factory((spec) => {
-    if (spec === '@deepseek-ai/dsh-client-runtime/client') return {}
     if (spec === 'react') return React
     throw new Error('unexpected require: ' + spec)
   })
@@ -165,7 +172,7 @@ function harness(opts) {
   check('page has test button',
     Array.from(card.querySelectorAll('button')).some((b) => b.textContent.includes('测试通知')))
   check('permission label shows granted', card.textContent.includes('已授权'))
-  check('version line shows v1.0.7', card.textContent.includes('v1.0.7'))
+  check('version line shows v0.1.0+upstream.a41c11b', card.textContent.includes('v0.1.0+upstream.a41c11b'))
 
   // Click the test-notification button -> immediate system notification.
   const testBtn = Array.from(card.querySelectorAll('button')).find((b) => b.textContent.includes('测试通知'))
@@ -225,7 +232,7 @@ function harness(opts) {
 
   // Console diagnostic hook: installed, exposes version, test() sends and
   // returns a result string (counts as one more notification).
-  check('debug hook installed', window.__agentNotify !== undefined && window.__agentNotify.version === '1.0.7')
+  check('debug hook installed', window.__agentNotify !== undefined && window.__agentNotify.version === '0.1.0+upstream.a41c11b')
   check('debug hook settings', window.__agentNotify.settings().system === 'off')
   const beforeHook = notifications.length
   const hookResult = window.__agentNotify.test()

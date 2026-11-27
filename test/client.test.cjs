@@ -48,16 +48,30 @@ function makeListStore() {
   }
 }
 
+function makeStatusStore() {
+  const listeners = new Set()
+  let snapshot = new Map()
+  return {
+    getSnapshot: () => snapshot,
+    subscribe: (fn) => {
+      listeners.add(fn)
+      return () => listeners.delete(fn)
+    },
+    _set(next) {
+      snapshot = new Map(next)
+      for (const fn of Array.from(listeners)) fn()
+    },
+  }
+}
+
 function makeCtx() {
   const list = makeListStore()
+  const status = makeStatusStore()
   const opens = []
-  const sessions = {
-    list,
-    binding: () => undefined,
-    open: (id) => { opens.push(id) },
-  }
+  const sessions = { list, binding: () => undefined }
   const registered = []
   const slots = {
+    inject: (name, callback) => callback(),
     register: (options, component) => {
       registered.push({ options, component })
       return () => {}
@@ -67,6 +81,8 @@ function makeCtx() {
   const eventHandlers = {}
   const ctx = {
     sessions,
+    uiSession: { sessionStatus: status },
+    uiWorkspace: { openSession: (id) => { opens.push(id) } },
     slots,
     effect: (cb) => {
       effects.push(cb)
@@ -81,6 +97,7 @@ function makeCtx() {
   ctx._eventHandlers = eventHandlers
   ctx._opens = opens
   ctx._registered = registered
+  ctx._status = status
   return ctx
 }
 
@@ -128,7 +145,6 @@ function loadBundle(opts = {}) {
   window.Notification = FakeNotification
 
   const exportsObj = captured.factory((spec) => {
-    if (spec === '@deepseek-ai/dsh-client-runtime/client') return {}
     if (spec === 'react') return React
     throw new Error('unexpected require: ' + spec)
   })
@@ -158,8 +174,15 @@ function harness(opts) {
     },
     current: 's1',
   })
+  ctx._status._set([['s1', statusOf(true)]])
   return { ...h, ctx }
 }
+
+const statusOf = (running, kind) => ({
+  running,
+  pendingInteraction: kind === undefined ? undefined : { key: 'k-' + kind, kind, sessionId: 's1' },
+  completionUnread: false,
+})
 
 const settle = (ctx, id, extra = {}) => {
   ctx.sessions.list._set({
@@ -168,6 +191,7 @@ const settle = (ctx, id, extra = {}) => {
     byId: { [id]: { id, displayTitle: '会话一', running: false, ...extra } },
     current: id,
   })
+  ctx._status._set([[id, statusOf(false)]])
 }
 
 // ---------------------------------------------------------------- scenario 1: baseline
@@ -195,27 +219,12 @@ const settle = (ctx, id, extra = {}) => {
 ;(function pendingQuestionNotifies() {
   console.log('scenario 3: pending question / approval notify')
   const { window, ctx, notifications } = harness()
-  ctx.sessions.list._set({
-    phase: 'ready',
-    ids: ['s1'],
-    byId: { s1: { id: 's1', displayTitle: '会话一', running: true, pendingInteraction: 'question' } },
-    current: 's1',
-  })
+  ctx._status._set([['s1', statusOf(true, 'question')]])
   check('ask notification sent', notifications.length === 1)
   check('ask title', notifications[0].title === '需要你的回答')
-  ctx.sessions.list._set({
-    phase: 'ready',
-    ids: ['s1'],
-    byId: { s1: { id: 's1', displayTitle: '会话一', running: true, pendingInteraction: 'question' } },
-    current: 's1',
-  })
+  ctx._status._set([['s1', statusOf(true, 'question')]])
   check('no re-notify for same pending', notifications.length === 1)
-  ctx.sessions.list._set({
-    phase: 'ready',
-    ids: ['s1'],
-    byId: { s1: { id: 's1', displayTitle: '会话一', running: true, pendingInteraction: 'approval' } },
-    current: 's1',
-  })
+  ctx._status._set([['s1', statusOf(true, 'approval')]])
   check('approval notification sent', notifications.length === 2)
   check('approval title', notifications[1].title === '需要你的批准')
   check('no in-page cards', window.document.querySelectorAll('.dan-toast').length === 0)
@@ -291,6 +300,7 @@ const settle = (ctx, id, extra = {}) => {
     byId: { s1: { id: 's1', displayTitle: '会话一', running: true } },
     current: 's1',
   })
+  ctx._status._set([['s1', statusOf(true)]])
   setHidden(window, true)
   settle(ctx, 's1')
   check('notification while hidden (background mode)', notifications.length === 1)
@@ -356,6 +366,27 @@ const settle = (ctx, id, extra = {}) => {
   check('one notification', notifications.length === 1)
   notifications[0].onclick()
   check('session opened on click', ctx._opens.length === 1 && ctx._opens[0] === 's1')
+})()
+
+// ---------------------------------------------------------------- scenario 14: summary via event window
+;(function summaryReadsAssistantEvent() {
+  console.log('scenario 14: summary reads newest assistant/message event')
+  const { ctx, notifications } = harness()
+  ctx.sessions.binding = () => ({
+    eventSource: {
+      getSnapshot: () => ({
+        entries: [
+          { type: 'event', event: { type: 'user/message', data: {} } },
+          { type: 'event', event: { type: 'assistant/message', data: { message: { content: [{ type: 'text', text: '旧回答' }] } } } },
+          { type: 'event', event: { type: 'assistant/message', data: { message: { content: [{ type: 'text', text: '最新回答内容' }] } } } },
+        ],
+      }),
+    },
+  })
+  settle(ctx, 's1')
+  check('summary notification sent', notifications.length === 1)
+  check('summary includes newest answer', notifications[0].options.body.includes('最新回答内容'))
+  check('summary does not include older answer', !notifications[0].options.body.includes('旧回答'))
 })()
 
 // ---------------------------------------------------------------- summary
