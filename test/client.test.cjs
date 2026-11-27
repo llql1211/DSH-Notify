@@ -389,6 +389,48 @@ const settle = (ctx, id, extra = {}) => {
   check('summary does not include older answer', !notifications[0].options.body.includes('旧回答'))
 })()
 
+// ------------------------------------------------- scenario 15: visible main session
+;(function visibleMainViewCompletionSuppressed() {
+  console.log('scenario 15: visible main-view completion is suppressed')
+  const listSet = (ctx, rows) => ctx.sessions.list._set({
+    phase: 'ready', ids: Object.keys(rows), byId: rows,
+  })
+  const row = (id, running, retainedBy) => ({ id, displayTitle: id, running, retainedBy })
+
+  {
+    const { window, ctx, notifications } = harness()
+    setHidden(window, false)
+    listSet(ctx, { s1: row('s1', true, { mainView: 1 }) })
+    ctx._status._set([['s1', statusOf(true)]])
+    listSet(ctx, { s1: row('s1', false, { mainView: 1 }) })
+    check('visible main session done: no notification', notifications.length === 0)
+  }
+  {
+    const { window, ctx, notifications } = harness()
+    setHidden(window, true)
+    listSet(ctx, { s1: row('s1', true, { mainView: 1 }) })
+    ctx._status._set([['s1', statusOf(true)]])
+    listSet(ctx, { s1: row('s1', false, { mainView: 1 }) })
+    check('hidden main session done: notification', notifications.length === 1)
+  }
+  {
+    const { window, ctx, notifications } = harness()
+    setHidden(window, false)
+    listSet(ctx, { s1: row('s1', true, {}), s2: row('s2', true, { mainView: 1 }) })
+    ctx._status._set([['s1', statusOf(true)], ['s2', statusOf(true)]])
+    listSet(ctx, { s1: row('s1', false, {}), s2: row('s2', true, { mainView: 1 }) })
+    check('visible non-main session done: notification', notifications.length === 1)
+  }
+  {
+    const { window, ctx, notifications } = harness()
+    setHidden(window, false)
+    listSet(ctx, { s1: row('s1', true, { mainView: 1 }) })
+    ctx._status._set([['s1', statusOf(true)]])
+    ctx._status._set([['s1', statusOf(true, 'question')]])
+    check('visible main session question: notification', notifications.length === 1)
+  }
+})()
+
 // ---------------------------------------------------------------- summary
 // Wait a macro task so async scenarios have run their assertions too.
 setTimeout(() => {

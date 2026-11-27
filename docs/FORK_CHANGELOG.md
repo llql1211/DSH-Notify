@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## [未发布]
 
+### Fixed
+
+- 页面可见且完成的是当前主视图会话时，不再发送「任务完成」系统通知；其他会话完成与提问 / 批准类通知不受影响。
+
 ## [0.1.0+upstream.a41c11b] - 2026-11-27
 
 ### Added
