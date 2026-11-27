@@ -1,0 +1,43 @@
+<!--
+维护规则：
+- 本文件是本 fork 的 CHANGELOG，遵循 Keep a Changelog 1.1.0 与 Semantic Versioning 2.0.0。
+- [未发布] 在最上面；已发布版本按新到旧排列，必须带日期（YYYY-MM-DD）。
+- 只记录本 fork 相对基线的用户可见改动，分组为 Added / Changed / Deprecated / Removed / Fixed / Security，只显示非空分组。
+- 发布时：把 [未发布] 改为“[X.Y.Z] - 日期”，再在最上面新建空的 [未发布]，并补版本对比链接。
+- 因严重 bug 撤下的版本标 [YANKED]，不要删掉条目。
+- 版本号不带 v，git tag 带 v；compare 链接里的版本号与实际 tag 名逐字一致。
+- 本 fork 采用 A.B.C+upstream.<基线哈希>（上游无 git tag）；换基线时同步更新 docs/FORK.md。
+- 改动被上游收录后，原条目加删除线并注明收录版本、日期、PR 号；可加「上游收录情况」小节汇总。
+-->
+
+# Changelog
+
+All notable changes to this fork will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/).
+
+本文件记录相对上游基线 `a41c11b` 的改动；上游自身历史见原 `CHANGELOG.md`（保持上游内容不变）。
+
+## [未发布]
+
+## [0.1.0+upstream.a41c11b] - 2026-11-27
+
+### Added
+
+- fork 仓库结构与远程配置：`origin` 指向 fork，`upstream` 指向原仓库且 push 设为 `DISABLED`，保留 `upstream-main` 基线分支。
+- `docs/FORK.md`（fork 定位、基线、维护规范）与 `README.md` 的一行 fork 导航。
+- 推送 `v*` tag 时自动生成 GitHub Release 的工作流。
+
+### Changed
+
+- 编号方案从上游 `1.0.0`（npm 已发布，但仓库无 git tag）切换到独立演进版本 `0.1.0+upstream.a41c11b`；基线标识为上游 commit `a41c11b`，迁移说明见 `docs/FORK.md`。
+- 适配 DSH 0.2.x（在 `0.2.2-rc.5` 上核对 API）：客户端注入改为 `dsh-api-session-controller`、`dsh-client-ui-session`、`dsh-client-ui-settings`、`dsh-client-ui-workspace`；待处理交互改读 `ctx.uiSession.sessionStatus` 的 `.pendingInteraction.kind` 并订阅其变化；通知点击改用 `ctx.uiWorkspace.openSession`；最后一条 assistant 回复摘要改从 `binding.eventSource` 的 `assistant/message` 事件读取；设置页注册包进 `ctx.slots.inject('settings.section', ...)`。
+- 包版本与浏览器端 `BUNDLE_VERSION` 统一为 `0.1.0+upstream.a41c11b`，便于按 fork 版本诊断浏览器缓存。
+
+### Fixed
+
+- 修正重连后首个快照可能误报「任务完成」的竞态：完成检测继续以会话列表的 `running` 为准，统一状态快照只用于读取待处理交互。
+
+[未发布]: <https://github.com/llql1211/DSH-Notify/compare/v0.1.0+upstream.a41c11b...HEAD>
+[0.1.0+upstream.a41c11b]: <https://github.com/llql1211/DSH-Notify/compare/a41c11b...v0.1.0+upstream.a41c11b>

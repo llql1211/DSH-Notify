@@ -1,7 +1,7 @@
 {
   "name": "dsh-agent-notify",
   "description": "DSH Web GUI 任务完成通知：agent 完成任务或需要你输入/批准时，弹出 Windows 系统级通知（浏览器 Notification API，无网页内弹窗、无合成音），点击气泡直达会话。纯浏览器端插件（host half 为空）。",
-  "version": "1.0.0",
+  "version": "0.1.0+upstream.a41c11b",
   "type": "module",
   "main": "lib/index.js",
   "author": "chidaic",
@@ -40,7 +40,10 @@
     },
     "client": {
       "inject": [
-        "@deepseek-ai/dsh-client-runtime"
+        "@deepseek-ai/dsh-api-session-controller",
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-workspace"
       ],
       "platform": "web"
     }
