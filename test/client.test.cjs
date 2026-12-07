@@ -160,6 +160,14 @@ function setHidden(window, hidden) {
   })
 }
 
+/** Override the jsdom document.hasFocus() read (window focus). */
+function setFocused(window, focused) {
+  Object.defineProperty(window.document, 'hasFocus', {
+    configurable: true,
+    value: () => focused,
+  })
+}
+
 /** Fresh harness: bundle + ctx, applied, baseline list ready. */
 function harness(opts) {
   const h = loadBundle(opts)
@@ -389,9 +397,9 @@ const settle = (ctx, id, extra = {}) => {
   check('summary does not include older answer', !notifications[0].options.body.includes('旧回答'))
 })()
 
-// ------------------------------------------------- scenario 15: visible main session
-;(function visibleMainViewCompletionSuppressed() {
-  console.log('scenario 15: visible main-view completion is suppressed')
+// ------------------------------------------------- scenario 15: foreground main session
+;(function foregroundMainViewCompletionSuppressed() {
+  console.log('scenario 15: foreground main-view completion is suppressed, unfocused one notifies')
   const listSet = (ctx, rows) => ctx.sessions.list._set({
     phase: 'ready', ids: Object.keys(rows), byId: rows,
   })
@@ -400,14 +408,16 @@ const settle = (ctx, id, extra = {}) => {
   {
     const { window, ctx, notifications } = harness()
     setHidden(window, false)
+    setFocused(window, true)
     listSet(ctx, { s1: row('s1', true, { mainView: 1 }) })
     ctx._status._set([['s1', statusOf(true)]])
     listSet(ctx, { s1: row('s1', false, { mainView: 1 }) })
-    check('visible main session done: no notification', notifications.length === 0)
+    check('foreground main session done: no notification', notifications.length === 0)
   }
   {
     const { window, ctx, notifications } = harness()
     setHidden(window, true)
+    setFocused(window, false)
     listSet(ctx, { s1: row('s1', true, { mainView: 1 }) })
     ctx._status._set([['s1', statusOf(true)]])
     listSet(ctx, { s1: row('s1', false, { mainView: 1 }) })
@@ -416,18 +426,29 @@ const settle = (ctx, id, extra = {}) => {
   {
     const { window, ctx, notifications } = harness()
     setHidden(window, false)
-    listSet(ctx, { s1: row('s1', true, {}), s2: row('s2', true, { mainView: 1 }) })
-    ctx._status._set([['s1', statusOf(true)], ['s2', statusOf(true)]])
-    listSet(ctx, { s1: row('s1', false, {}), s2: row('s2', true, { mainView: 1 }) })
-    check('visible non-main session done: notification', notifications.length === 1)
+    setFocused(window, false)
+    listSet(ctx, { s1: row('s1', true, { mainView: 1 }) })
+    ctx._status._set([['s1', statusOf(true)]])
+    listSet(ctx, { s1: row('s1', false, { mainView: 1 }) })
+    check('unfocused (but visible) main session done: notification', notifications.length === 1)
   }
   {
     const { window, ctx, notifications } = harness()
     setHidden(window, false)
+    setFocused(window, true)
+    listSet(ctx, { s1: row('s1', true, {}), s2: row('s2', true, { mainView: 1 }) })
+    ctx._status._set([['s1', statusOf(true)], ['s2', statusOf(true)]])
+    listSet(ctx, { s1: row('s1', false, {}), s2: row('s2', true, { mainView: 1 }) })
+    check('foreground non-main session done: notification', notifications.length === 1)
+  }
+  {
+    const { window, ctx, notifications } = harness()
+    setHidden(window, false)
+    setFocused(window, true)
     listSet(ctx, { s1: row('s1', true, { mainView: 1 }) })
     ctx._status._set([['s1', statusOf(true)]])
     ctx._status._set([['s1', statusOf(true, 'question')]])
-    check('visible main session question: notification', notifications.length === 1)
+    check('foreground main session question: notification', notifications.length === 1)
   }
 })()
 
