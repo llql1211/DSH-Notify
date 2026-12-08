@@ -6,7 +6,7 @@
 - 发布时：把 [未发布] 改为“[X.Y.Z] - 日期”，再在最上面新建空的 [未发布]，并补版本对比链接。
 - 因严重 bug 撤下的版本标 [YANKED]，不要删掉条目。
 - 版本号不带 v，git tag 带 v；compare 链接里的版本号与实际 tag 名逐字一致。
-- 本 fork 采用 A.B.C+upstream.<基线哈希>（上游无 git tag）；换基线时同步更新 docs/FORK.md。
+- 本 fork 采用 A.B.C+upstream.<基线哈希>（上游无 git tag）；换基线时同步更新 docs/FORK_README.md。
 - 改动被上游收录后，原条目加删除线并注明收录版本、日期、PR 号；可加「上游收录情况」小节汇总。
 -->
 
@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 本文件记录相对上游基线 `a41c11b` 的改动；上游自身历史见原 `CHANGELOG.md`（保持上游内容不变）。
 
 ## [未发布]
+
+### Changed
+
+- `docs/FORK.md` 更名为 `docs/FORK_README.md`，fork 整体介绍与添加功能按 `AGENTS.md` 约定归入该文件名；`README.md` 的 fork 导航与本文维护说明同步改为指向新文件名。
 
 ## [0.1.1+upstream.a41c11b] - 2026-12-08
 
@@ -39,7 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ### Changed
 
-- 编号方案从上游 `1.0.0`（npm 已发布，但仓库无 git tag）切换到独立演进版本 `0.1.0+upstream.a41c11b`；基线标识为上游 commit `a41c11b`，迁移说明见 `docs/FORK.md`。
+- 编号方案从上游 `1.0.0`（npm 已发布，但仓库无 git tag）切换到独立演进版本 `0.1.0+upstream.a41c11b`；基线标识为上游 commit `a41c11b`，迁移说明见 `docs/FORK_README.md`。
 - 适配 DSH 0.2.x（在 `0.2.2-rc.5` 上核对 API）：客户端注入改为 `dsh-api-session-controller`、`dsh-client-ui-session`、`dsh-client-ui-settings`、`dsh-client-ui-workspace`；待处理交互改读 `ctx.uiSession.sessionStatus` 的 `.pendingInteraction.kind` 并订阅其变化；通知点击改用 `ctx.uiWorkspace.openSession`；最后一条 assistant 回复摘要改从 `binding.eventSource` 的 `assistant/message` 事件读取；设置页注册包进 `ctx.slots.inject('settings.section', ...)`。
 - 包版本与浏览器端 `BUNDLE_VERSION` 统一为 `0.1.0+upstream.a41c11b`，便于按 fork 版本诊断浏览器缓存。
 
