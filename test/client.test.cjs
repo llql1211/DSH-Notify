@@ -398,8 +398,8 @@ const settle = (ctx, id, extra = {}) => {
 })()
 
 // ------------------------------------------------- scenario 15: foreground main session
-;(function foregroundMainViewCompletionSuppressed() {
-  console.log('scenario 15: foreground main-view completion is suppressed, unfocused one notifies')
+;(function foregroundMainViewSuppressed() {
+  console.log('scenario 15: foreground main-view done & pending are suppressed, other cases notify')
   const listSet = (ctx, rows) => ctx.sessions.list._set({
     phase: 'ready', ids: Object.keys(rows), byId: rows,
   })
@@ -448,7 +448,61 @@ const settle = (ctx, id, extra = {}) => {
     listSet(ctx, { s1: row('s1', true, { mainView: 1 }) })
     ctx._status._set([['s1', statusOf(true)]])
     ctx._status._set([['s1', statusOf(true, 'question')]])
-    check('foreground main session question: notification', notifications.length === 1)
+    check('foreground main session question: no notification', notifications.length === 0)
+  }
+  {
+    const { window, ctx, notifications } = harness()
+    setHidden(window, false)
+    setFocused(window, true)
+    listSet(ctx, { s1: row('s1', true, { mainView: 1 }) })
+    ctx._status._set([['s1', statusOf(true)]])
+    ctx._status._set([['s1', statusOf(true, 'approval')]])
+    check('foreground main session approval: no notification', notifications.length === 0)
+  }
+  {
+    const { window, ctx, notifications } = harness()
+    setHidden(window, false)
+    setFocused(window, true)
+    listSet(ctx, { s1: row('s1', true, {}), s2: row('s2', true, { mainView: 1 }) })
+    ctx._status._set([['s1', statusOf(true)], ['s2', statusOf(true)]])
+    ctx._status._set([['s1', statusOf(true, 'approval')], ['s2', statusOf(true)]])
+    check('foreground approval in another session: notification', notifications.length === 1)
+    check('approval title', notifications[0].title === '需要你的批准')
+  }
+  {
+    const { window, ctx, notifications } = harness()
+    setHidden(window, false)
+    setFocused(window, false)
+    listSet(ctx, { s1: row('s1', true, { mainView: 1 }) })
+    ctx._status._set([['s1', statusOf(true)]])
+    ctx._status._set([['s1', statusOf(true, 'approval')]])
+    check('unfocused main session approval: notification', notifications.length === 1)
+  }
+  {
+    const { window, ctx, notifications } = harness()
+    setHidden(window, true)
+    setFocused(window, true)
+    listSet(ctx, { s1: row('s1', true, { mainView: 1 }) })
+    ctx._status._set([['s1', statusOf(true)]])
+    ctx._status._set([['s1', statusOf(true, 'approval')]])
+    check('hidden main session approval: notification', notifications.length === 1)
+  }
+  // First-sighting path: a session that appears already pending at baseline.
+  {
+    const { window, ctx, notifications } = harness()
+    setHidden(window, false)
+    setFocused(window, true)
+    ctx._status._set([['s1', statusOf(true)], ['s2', statusOf(true, 'approval')]])
+    listSet(ctx, { s1: row('s1', true, {}), s2: row('s2', true, { mainView: 1 }) })
+    check('first-sighting pending in focused main view: no notification', notifications.length === 0)
+  }
+  {
+    const { window, ctx, notifications } = harness()
+    setHidden(window, false)
+    setFocused(window, true)
+    ctx._status._set([['s1', statusOf(true)], ['s2', statusOf(true, 'approval')]])
+    listSet(ctx, { s1: row('s1', true, { mainView: 1 }), s2: row('s2', true, {}) })
+    check('first-sighting pending in another session: notification', notifications.length === 1)
   }
 })()
 
