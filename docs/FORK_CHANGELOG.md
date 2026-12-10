@@ -21,10 +21,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## [未发布]
 
+## [0.1.2+upstream.a41c11b] - 2026-12-10
+
 ### Changed
 
 - `docs/FORK.md` 更名为 `docs/FORK_README.md`，fork 整体介绍与添加功能按 `AGENTS.md` 约定归入该文件名；`README.md` 的 fork 导航与本文维护说明同步改为指向新文件名。
-- 浏览器端 bundle 版本递增至 `0.1.1+upstream.a41c11b.r3`（设置页显示，用于确认刷新后加载的是新逻辑）。
+- 包版本与浏览器端 `BUNDLE_VERSION` 统一为 `0.1.2+upstream.a41c11b`（设置页显示，用于确认刷新后加载的是新逻辑）。
 
 ### Fixed
 
@@ -57,6 +59,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 - 修正重连后首个快照可能误报「任务完成」的竞态：完成检测继续以会话列表的 `running` 为准，统一状态快照只用于读取待处理交互。
 
-[未发布]: <https://github.com/llql1211/DSH-Notify/compare/v0.1.1+upstream.a41c11b...HEAD>
+[未发布]: <https://github.com/llql1211/DSH-Notify/compare/v0.1.2+upstream.a41c11b...HEAD>
+[0.1.2+upstream.a41c11b]: <https://github.com/llql1211/DSH-Notify/compare/v0.1.1+upstream.a41c11b...v0.1.2+upstream.a41c11b>
 [0.1.1+upstream.a41c11b]: <https://github.com/llql1211/DSH-Notify/compare/v0.1.0+upstream.a41c11b...v0.1.1+upstream.a41c11b>
 [0.1.0+upstream.a41c11b]: <https://github.com/llql1211/DSH-Notify/compare/a41c11b...v0.1.0+upstream.a41c11b>
