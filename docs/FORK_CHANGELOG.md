@@ -25,6 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 - `docs/FORK.md` 更名为 `docs/FORK_README.md`，fork 整体介绍与添加功能按 `AGENTS.md` 约定归入该文件名；`README.md` 的 fork 导航与本文维护说明同步改为指向新文件名。
 
+### Fixed
+
+- 「任务完成」通知的消息详情不再显示上一轮回答：客户端会把最后一条 `assistant/message` 暂存到 assistant 流结束帧才写入事件窗口，而 `running` 在另一个通道提前翻转，原实现此时读取事件窗口会拿到倒数第二条消息。现在优先读取 `turnOutline` 投影在 `turn/end` 提交的当轮 `response`；若事件窗口仍有未结算的 `assistant/live-chunk` 瞬态行，则等待结算落地后再组织通知，避免跨通道时序差取到旧回答。该投影不存在时仍回退到事件窗口扫描。
+
 ## [0.1.1+upstream.a41c11b] - 2026-12-08
 
 ### Fixed

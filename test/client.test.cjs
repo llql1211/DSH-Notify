@@ -397,6 +397,73 @@ const settle = (ctx, id, extra = {}) => {
   check('summary does not include older answer', !notifications[0].options.body.includes('旧回答'))
 })()
 
+// ------------------------- scenario 14b: final answer from the turn outline
+;(function summaryUsesCompletedTurnResponse() {
+  console.log('scenario 14b: summary uses the completed turn answer, not a stale event window')
+  const { ctx, notifications } = harness()
+  // At the running -> false transition the Client has not yet published the
+  // final assistant/message into the event window: the durable settlement is
+  // held until the assistant-stream end frame arrives. The event window can
+  // therefore still end at the previous turn's answer. DSH's turnOutline view
+  // commits the newest text-bearing answer as the turn's `response` at
+  // turn/end, before the running flag clears.
+  ctx.sessions.binding = () => ({
+    eventSource: {
+      getSnapshot: () => ({
+        entries: [
+          { type: 'event', event: { type: 'assistant/message', data: { message: { content: [{ type: 'text', text: '上一轮的回答' }] } } } },
+        ],
+      }),
+    },
+    session: {
+      projections: {
+        faceOf: (key) => key === 'turnOutline'
+          ? { getSnapshot: () => [
+            { turn: 1, seq: 10, prompt: '问题一', response: '上一轮的回答' },
+            { turn: 2, seq: 20, prompt: '问题二', response: '这一轮真正的回答' },
+          ] }
+          : undefined,
+      },
+    },
+  })
+  settle(ctx, 's1')
+  check('summary notification sent', notifications.length === 1)
+  check('summary uses the completed turn answer', notifications[0].options.body.includes('这一轮真正的回答'))
+  check('summary does not use the stale event-window answer', !notifications[0].options.body.includes('上一轮的回答'))
+})()
+
+// ----------- scenario 14c: done notice waits for the pending settlement
+;(function doneNoticeWaitsForSettlement() {
+  console.log('scenario 14c: done notice waits for the hanging assistant settlement')
+  const { ctx, notifications } = harness()
+  const listeners = new Set()
+  const answer = (text) => ({
+    type: 'event',
+    event: {
+      type: 'assistant/message',
+      data: { message: { content: [{ type: 'text', text }] } },
+    },
+  })
+  const older = answer('上一轮回答')
+  const newer = answer('这一轮真正的回答')
+  let entries = [
+    older,
+    { type: 'transient', event: { type: 'assistant/live-chunk', data: { attemptId: 'a1', chunk: {} } } },
+  ]
+  const eventSource = {
+    getSnapshot: () => ({ entries }),
+    subscribe: (fn) => { listeners.add(fn); return () => listeners.delete(fn) },
+    _set: (next) => { entries = next; for (const fn of Array.from(listeners)) fn() },
+  }
+  ctx.sessions.binding = () => ({ eventSource })
+  settle(ctx, 's1')
+  check('no notification while the settlement is pending', notifications.length === 0)
+  eventSource._set([older, newer])
+  check('notification sent after settlement', notifications.length === 1)
+  check('summary uses the settled answer', notifications[0].options.body.includes('这一轮真正的回答'))
+  check('summary does not use the older answer', !notifications[0].options.body.includes('上一轮回答'))
+})()
+
 // ------------------------------------------------- scenario 15: foreground main session
 ;(function foregroundMainViewSuppressed() {
   console.log('scenario 15: foreground main-view done & pending are suppressed, other cases notify')
