@@ -13,6 +13,7 @@ const path = require('path')
 const vm = require('vm')
 
 const bundleSrc = fs.readFileSync(path.join(__dirname, '..', 'lib', 'client.js'), 'utf8')
+const BUNDLE_VERSION = /const BUNDLE_VERSION = '([^']+)'/.exec(bundleSrc)[1]
 const SETTINGS_KEY = 'dsh.agentNotify.settings.v3'
 
 // Global browser environment before react-dom is loaded.
@@ -172,7 +173,7 @@ function harness(opts) {
   check('page has test button',
     Array.from(card.querySelectorAll('button')).some((b) => b.textContent.includes('测试通知')))
   check('permission label shows granted', card.textContent.includes('已授权'))
-  check('version line shows v0.1.1+upstream.a41c11b.r2', card.textContent.includes('v0.1.1+upstream.a41c11b.r2'))
+  check('version line shows the current bundle version', card.textContent.includes('v' + BUNDLE_VERSION))
 
   // Click the test-notification button -> immediate system notification.
   const testBtn = Array.from(card.querySelectorAll('button')).find((b) => b.textContent.includes('测试通知'))
@@ -232,7 +233,7 @@ function harness(opts) {
 
   // Console diagnostic hook: installed, exposes version, test() sends and
   // returns a result string (counts as one more notification).
-  check('debug hook installed', window.__agentNotify !== undefined && window.__agentNotify.version === '0.1.1+upstream.a41c11b.r2')
+  check('debug hook installed', window.__agentNotify !== undefined && window.__agentNotify.version === BUNDLE_VERSION)
   check('debug hook settings', window.__agentNotify.settings().system === 'off')
   const beforeHook = notifications.length
   const hookResult = window.__agentNotify.test()

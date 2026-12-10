@@ -24,9 +24,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 ### Changed
 
 - `docs/FORK.md` 更名为 `docs/FORK_README.md`，fork 整体介绍与添加功能按 `AGENTS.md` 约定归入该文件名；`README.md` 的 fork 导航与本文维护说明同步改为指向新文件名。
+- 浏览器端 bundle 版本递增至 `0.1.1+upstream.a41c11b.r3`（设置页显示，用于确认刷新后加载的是新逻辑）。
 
 ### Fixed
 
+- 连接超时等异常停止不再误报为「任务完成」：完成检测仍以会话 `running` 从 true 变 false 为准，但通知标题改读客户端事件窗口里最新的 `turn/end.reason.kind`——`error` 显示「任务异常结束」，`TIMEOUT` / `TRANSPORT` / `STREAM_CLOSED`（或错误文本含超时字样）分别细化为「连接超时」/「连接中断」，并在详情里附带失败原因；`aborted` / `interrupted` / `max-tokens` 分别显示「任务已停止」/「任务被中断」/「输出已达上限」。只有 `completed` 以及读不到 reason 的旧版本仍显示「任务完成」。左侧任务栏的绿点只表示本轮停止、不区分成功与失败，不能作为文案依据。
 - 「任务完成」通知的消息详情不再显示上一轮回答：客户端会把最后一条 `assistant/message` 暂存到 assistant 流结束帧才写入事件窗口，而 `running` 在另一个通道提前翻转，原实现此时读取事件窗口会拿到倒数第二条消息。现在优先读取 `turnOutline` 投影在 `turn/end` 提交的当轮 `response`；若事件窗口仍有未结算的 `assistant/live-chunk` 瞬态行，则等待结算落地后再组织通知，避免跨通道时序差取到旧回答。该投影不存在时仍回退到事件窗口扫描。
 
 ## [0.1.1+upstream.a41c11b] - 2026-12-08

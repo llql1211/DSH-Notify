@@ -464,6 +464,75 @@ const settle = (ctx, id, extra = {}) => {
   check('summary does not use the older answer', !notifications[0].options.body.includes('上一轮回答'))
 })()
 
+// ---------- scenario 14d: stop title follows the durable turn/end reason
+;(function doneTitleFollowsTurnEndReason() {
+  console.log('scenario 14d: stop notification title follows turn/end reason')
+  const bindReason = (reason) => {
+    const h = harness()
+    h.ctx.sessions.binding = () => ({
+      eventSource: {
+        getSnapshot: () => ({
+          entries: [
+            { type: 'event', event: { type: 'turn/start', data: { turn: 2 } } },
+            { type: 'event', event: { type: 'turn/end', data: { turn: 2, reason } } },
+          ],
+        }),
+      },
+    })
+    settle(h.ctx, 's1')
+    return h.notifications
+  }
+
+  const timedOut = bindReason({ kind: 'error', error: { code: 'TIMEOUT', message: 'DeepSeek request timed out after 60000ms' } })
+  check('timeout notification sent', timedOut.length === 1)
+  check('timeout title', timedOut[0].title === '任务异常结束（连接超时）')
+  check('timeout detail keeps session title', timedOut[0].options.body.includes('会话一'))
+  check('timeout detail includes failure message', timedOut[0].options.body.includes('timed out'))
+
+  const failed = bindReason({ kind: 'error', error: { code: 'UNKNOWN', message: 'boom' } })
+  check('generic error title', failed[0].title === '任务异常结束')
+  check('generic error detail includes failure message', failed[0].options.body.includes('boom'))
+
+  const stopped = bindReason({ kind: 'aborted', reason: { kind: 'user' } })
+  check('aborted title', stopped[0].title === '任务已停止')
+  const interrupted = bindReason({ kind: 'interrupted' })
+  check('interrupted title', interrupted[0].title === '任务被中断')
+  const capped = bindReason({ kind: 'max-tokens' })
+  check('max-tokens title', capped[0].title === '输出已达上限')
+  const completed = bindReason({ kind: 'completed' })
+  check('completed title', completed[0].title === '任务完成')
+})()
+
+// ---- scenario 14e: the turn/end reason may arrive with the settlement
+;(function doneTitleReadAtSettlement() {
+  console.log('scenario 14e: reason published with the settlement is used')
+  const { ctx, notifications } = harness()
+  const listeners = new Set()
+  let entries = [
+    { type: 'event', event: { type: 'assistant/message', data: { message: { content: [{ type: 'text', text: '上一轮回答' }] } } } },
+    { type: 'transient', event: { type: 'assistant/live-chunk', data: { attemptId: 'a1', chunk: {} } } },
+  ]
+  const eventSource = {
+    getSnapshot: () => ({ entries }),
+    subscribe: (fn) => { listeners.add(fn); return () => listeners.delete(fn) },
+    _set: (next) => { entries = next; for (const fn of Array.from(listeners)) fn() },
+  }
+  ctx.sessions.binding = () => ({ eventSource })
+  settle(ctx, 's1')
+  check('no notification while the settlement is pending', notifications.length === 0)
+  eventSource._set([
+    {
+      type: 'event',
+      event: {
+        type: 'turn/end',
+        data: { turn: 1, reason: { kind: 'error', error: { code: 'TIMEOUT', message: 'request timed out' } } },
+      },
+    },
+  ])
+  check('notification sent after settlement', notifications.length === 1)
+  check('title uses the reason published with the settlement', notifications[0].title === '任务异常结束（连接超时）')
+})()
+
 // ------------------------------------------------- scenario 15: foreground main session
 ;(function foregroundMainViewSuppressed() {
   console.log('scenario 15: foreground main-view done & pending are suppressed, other cases notify')
