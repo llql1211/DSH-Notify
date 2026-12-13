@@ -202,6 +202,18 @@ const settle = (ctx, id, extra = {}) => {
   ctx._status._set([[id, statusOf(false)]])
 }
 
+// ---------------------------------------------------- scenario 0: declared injections
+;(function declaresRequiredInjections() {
+  console.log('scenario 0: client plugin declares every service it reads')
+  const { bundle } = loadBundle()
+  const inject = bundle.inject || []
+  check('injects sessions', inject.includes('sessions'), inject)
+  check('injects uiSession', inject.includes('uiSession'), inject)
+  check('injects uiSession.sessionStatus', inject.includes('uiSession.sessionStatus'), inject)
+  check('injects slots', inject.includes('slots'), inject)
+  check('injects uiWorkspace', inject.includes('uiWorkspace'), inject)
+})()
+
 // ---------------------------------------------------------------- scenario 1: baseline
 ;(function baselineDoesNotNotify() {
   console.log('scenario 1: baseline does not notify')

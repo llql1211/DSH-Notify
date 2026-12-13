@@ -21,6 +21,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## [未发布]
 
+## [0.1.3+upstream.a41c11b] - 2026-12-13
+
+### Fixed
+
+- 客户端插件补上 `uiSession.sessionStatus` 服务注入：DSH 自 0.2.2-rc.2 起把它拆成独立注入服务，未声明时读取会抛 `cannot get property "uiSession.sessionStatus" without inject`，使会话列表回调整轮跳过、完成与待交互通知全部失效，设置页与调试钩子也无法注册。
+
 ## [0.1.2+upstream.a41c11b] - 2026-12-10
 
 ### Changed
@@ -59,7 +65,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 - 修正重连后首个快照可能误报「任务完成」的竞态：完成检测继续以会话列表的 `running` 为准，统一状态快照只用于读取待处理交互。
 
-[未发布]: <https://github.com/llql1211/DSH-Notify/compare/v0.1.2+upstream.a41c11b...HEAD>
+[未发布]: <https://github.com/llql1211/DSH-Notify/compare/v0.1.3+upstream.a41c11b...HEAD>
+[0.1.3+upstream.a41c11b]: <https://github.com/llql1211/DSH-Notify/compare/v0.1.2+upstream.a41c11b...v0.1.3+upstream.a41c11b>
 [0.1.2+upstream.a41c11b]: <https://github.com/llql1211/DSH-Notify/compare/v0.1.1+upstream.a41c11b...v0.1.2+upstream.a41c11b>
 [0.1.1+upstream.a41c11b]: <https://github.com/llql1211/DSH-Notify/compare/v0.1.0+upstream.a41c11b...v0.1.1+upstream.a41c11b>
 [0.1.0+upstream.a41c11b]: <https://github.com/llql1211/DSH-Notify/compare/a41c11b...v0.1.0+upstream.a41c11b>
